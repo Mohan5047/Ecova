@@ -6,6 +6,8 @@
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- Drop existing tables if re-creating
+DROP TABLE IF EXISTS system_settings CASCADE;
+DROP TABLE IF EXISTS report_upvotes CASCADE;
 DROP TABLE IF EXISTS activity_logs CASCADE;
 DROP TABLE IF EXISTS authority_assignments CASCADE;
 DROP TABLE IF EXISTS notifications CASCADE;
@@ -26,7 +28,10 @@ CREATE TABLE users (
     phone VARCHAR(30),
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'CITIZEN' CHECK (role IN ('CITIZEN', 'AUTHORITY', 'ADMIN')),
+    department VARCHAR(120),
+    ward_zone VARCHAR(120),
     profile_image TEXT,
+    preferences JSONB NOT NULL DEFAULT '{"emailAlerts":true,"pushAlerts":true,"statusAlerts":true,"publicProfile":false,"defaultMapView":"grid","compactCards":false}'::jsonb,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
@@ -143,6 +148,17 @@ CREATE TABLE report_upvotes (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     UNIQUE (report_id, user_id)
+);
+
+-- ----------------------------------------------------
+-- 10. SYSTEM SETTINGS TABLE (Admin Configuration)
+-- ----------------------------------------------------
+CREATE TABLE system_settings (
+    key VARCHAR(100) PRIMARY KEY,
+    value JSONB NOT NULL,
+    description TEXT,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
 
 -- ----------------------------------------------------

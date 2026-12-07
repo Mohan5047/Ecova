@@ -18,6 +18,15 @@ export type NotificationType =
   | 'RESOLVED'
   | 'SYSTEM';
 
+export interface UserPreferences {
+  emailAlerts: boolean;
+  pushAlerts: boolean;
+  statusAlerts: boolean;
+  publicProfile: boolean;
+  defaultMapView: 'grid' | 'map';
+  compactCards: boolean;
+}
+
 export interface User {
   id: string;
   full_name: string;
@@ -25,7 +34,10 @@ export interface User {
   phone?: string;
   password_hash: string;
   role: UserRole;
+  department?: string;
+  ward_zone?: string;
   profile_image?: string;
+  preferences?: UserPreferences;
   is_active: boolean;
   created_at: Date;
   updated_at: Date;

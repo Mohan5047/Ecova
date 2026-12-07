@@ -36,7 +36,7 @@ export async function authMiddleware(
     }
 
     const userResult = await query<SafeUser>(
-      `SELECT id, full_name, email, phone, role, profile_image, is_active, created_at, updated_at
+      `SELECT id, full_name, email, phone, role, department, ward_zone, profile_image, preferences, is_active, created_at, updated_at
        FROM users 
        WHERE id = $1 AND is_active = true`,
       [decoded.userId]

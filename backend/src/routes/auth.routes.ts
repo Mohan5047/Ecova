@@ -9,5 +9,7 @@ router.post('/register', authLimiter, authController.register);
 router.post('/login', authLimiter, authController.login);
 router.get('/me', authMiddleware, authController.getMe);
 router.patch('/profile', authMiddleware, authController.updateProfile);
+router.patch('/preferences', authMiddleware, authController.updatePreferences);
+router.patch('/password', authMiddleware, authController.changePassword);
 
 export default router;

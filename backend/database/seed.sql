@@ -85,3 +85,18 @@ INSERT INTO notifications (user_id, title, message, type, is_read, created_at) V
 INSERT INTO activity_logs (user_id, action, entity_type, entity_id, metadata, created_at) VALUES
 ('c0000000-0000-0000-0000-000000000001', 'REPORT_CREATED', 'REPORT', 'ECOVA-100001', '{"category": "Waste & Garbage", "severity": "MEDIUM"}', NOW() - INTERVAL '3 days'),
 ('a0000000-0000-0000-0000-000000000002', 'STATUS_CHANGED', 'REPORT', 'ECOVA-100001', '{"from": "SUBMITTED", "to": "UNDER_REVIEW"}', NOW() - INTERVAL '2 days');
+
+-- ----------------------------------------------------
+-- 8. SEED SYSTEM SETTINGS
+-- ----------------------------------------------------
+INSERT INTO system_settings (key, value, description) VALUES
+('platform_name', '"ECOVA Civic Response"', 'Public application brand title shown across headers and official receipts'),
+('support_email', '"support@ecova.gov"', 'Civic support and grievance contact email'),
+('helpline_number', '"1533"', 'Primary 24/7 municipal dispatch helpline number'),
+('auto_assign_authorities', 'true', 'Automatically route new citizen reports to matching authority officers'),
+('allow_public_registration', 'true', 'Allow citizens to create new accounts on the public registration page'),
+('require_photo_evidence', 'true', 'Require photographic evidence when submitting a new civic report'),
+('max_upload_mb', '6', 'Maximum allowed image upload file size in megabytes'),
+('default_sla_hours', '48', 'Target service-level turnaround window in hours for first authority review'),
+('maintenance_mode', 'false', 'Enable maintenance banner and restrict non-admin report submissions')
+ON CONFLICT (key) DO NOTHING;

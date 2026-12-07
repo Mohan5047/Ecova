@@ -51,7 +51,7 @@ export const authController = {
         const insertUserSql = `
           INSERT INTO users (full_name, email, phone, password_hash, role)
           VALUES ($1, $2, $3, $4, 'CITIZEN')
-          RETURNING id, full_name, email, phone, role, profile_image, is_active, created_at, updated_at;
+          RETURNING id, full_name, email, phone, role, department, ward_zone, profile_image, preferences, is_active, created_at, updated_at;
         `;
         const userRes = await client.query<SafeUser>(insertUserSql, [
           fullName.trim(),
@@ -113,7 +113,7 @@ export const authController = {
       const cleanEmail = email.trim().toLowerCase();
 
       const userRes = await query<User>(
-        `SELECT id, full_name, email, phone, password_hash, role, profile_image, is_active, created_at, updated_at
+        `SELECT id, full_name, email, phone, password_hash, role, department, ward_zone, profile_image, preferences, is_active, created_at, updated_at
          FROM users 
          WHERE email = $1`,
         [cleanEmail]
@@ -225,24 +225,43 @@ export const authController = {
         return;
       }
 
-      const { fullName, phone, profileImage } = req.body;
+      const { fullName, phone, department, wardZone, profileImage } = req.body;
+
+      if (fullName !== undefined && !fullName.trim()) {
+        res.status(400).json({ success: false, message: 'Full name cannot be empty' });
+        return;
+      }
+
+      // Only Authority or Admin can edit department/ward assignment directly
+      const canEditDept = req.user.role === 'AUTHORITY' || req.user.role === 'ADMIN';
 
       const updateSql = `
         UPDATE users
         SET full_name = COALESCE($1, full_name),
             phone = COALESCE($2, phone),
-            profile_image = COALESCE($3, profile_image),
+            department = CASE WHEN $3::boolean THEN COALESCE($4, department) ELSE department END,
+            ward_zone = COALESCE($5, ward_zone),
+            profile_image = COALESCE($6, profile_image),
             updated_at = NOW()
-        WHERE id = $4
-        RETURNING id, full_name, email, phone, role, profile_image, is_active, created_at, updated_at;
+        WHERE id = $7
+        RETURNING id, full_name, email, phone, role, department, ward_zone, profile_image, preferences, is_active, created_at, updated_at;
       `;
 
       const result = await query<SafeUser>(updateSql, [
         fullName ? fullName.trim() : null,
-        phone ? phone.trim() : null,
-        profileImage || null,
+        phone !== undefined ? phone.trim() : null,
+        canEditDept,
+        department !== undefined ? department.trim() : null,
+        wardZone !== undefined ? wardZone.trim() : null,
+        profileImage !== undefined ? profileImage.trim() : null,
         req.user.id,
       ]);
+
+      await query(
+        `INSERT INTO activity_logs (user_id, action, entity_type, entity_id, metadata)
+         VALUES ($1, 'PROFILE_UPDATED', 'USER', $2, $3)`,
+        [req.user.id, req.user.id, JSON.stringify({ updatedFields: Object.keys(req.body || {}) })]
+      );
 
       res.status(200).json({
         success: true,
@@ -252,6 +271,125 @@ export const authController = {
     } catch (error: any) {
       console.error('[AuthController.updateProfile]:', error);
       res.status(500).json({ success: false, message: 'Failed to update profile' });
+    }
+  },
+
+  /**
+   * Update user notification, privacy, and UI preferences
+   */
+  async updatePreferences(req: AuthRequest, res: Response): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ success: false, message: 'Unauthorized' });
+        return;
+      }
+
+      const currentPrefs = req.user.preferences || {
+        emailAlerts: true,
+        pushAlerts: true,
+        statusAlerts: true,
+        publicProfile: false,
+        defaultMapView: 'grid',
+        compactCards: false,
+      };
+
+      const incoming = req.body || {};
+      const merged = {
+        emailAlerts: typeof incoming.emailAlerts === 'boolean' ? incoming.emailAlerts : currentPrefs.emailAlerts,
+        pushAlerts: typeof incoming.pushAlerts === 'boolean' ? incoming.pushAlerts : currentPrefs.pushAlerts,
+        statusAlerts: typeof incoming.statusAlerts === 'boolean' ? incoming.statusAlerts : currentPrefs.statusAlerts,
+        publicProfile: typeof incoming.publicProfile === 'boolean' ? incoming.publicProfile : currentPrefs.publicProfile,
+        defaultMapView: incoming.defaultMapView === 'map' || incoming.defaultMapView === 'grid'
+          ? incoming.defaultMapView
+          : currentPrefs.defaultMapView,
+        compactCards: typeof incoming.compactCards === 'boolean' ? incoming.compactCards : currentPrefs.compactCards,
+      };
+
+      const result = await query<SafeUser>(
+        `UPDATE users
+         SET preferences = $1::jsonb, updated_at = NOW()
+         WHERE id = $2
+         RETURNING id, full_name, email, phone, role, department, ward_zone, profile_image, preferences, is_active, created_at, updated_at`,
+        [JSON.stringify(merged), req.user.id]
+      );
+
+      res.status(200).json({
+        success: true,
+        message: 'Preferences updated successfully',
+        data: result.rows[0],
+      });
+    } catch (error: any) {
+      console.error('[AuthController.updatePreferences]:', error);
+      res.status(500).json({ success: false, message: 'Failed to update preferences' });
+    }
+  },
+
+  /**
+   * Change authenticated user's password
+   */
+  async changePassword(req: AuthRequest, res: Response): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ success: false, message: 'Unauthorized' });
+        return;
+      }
+
+      const { currentPassword, newPassword } = req.body;
+
+      if (!currentPassword || !newPassword) {
+        res.status(400).json({
+          success: false,
+          message: 'Current password and new password are required',
+        });
+        return;
+      }
+
+      if (newPassword.length < 8) {
+        res.status(400).json({
+          success: false,
+          message: 'New password must be at least 8 characters long',
+        });
+        return;
+      }
+
+      const userRes = await query<{ password_hash: string }>(
+        'SELECT password_hash FROM users WHERE id = $1',
+        [req.user.id]
+      );
+
+      if (userRes.rows.length === 0) {
+        res.status(404).json({ success: false, message: 'User not found' });
+        return;
+      }
+
+      const isMatch = await bcrypt.compare(currentPassword, userRes.rows[0].password_hash);
+      if (!isMatch) {
+        res.status(400).json({
+          success: false,
+          message: 'Current password is incorrect',
+        });
+        return;
+      }
+
+      const newHash = await bcrypt.hash(newPassword, 10);
+      await query(
+        'UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2',
+        [newHash, req.user.id]
+      );
+
+      await query(
+        `INSERT INTO activity_logs (user_id, action, entity_type, entity_id)
+         VALUES ($1, 'PASSWORD_CHANGED', 'USER', $2)`,
+        [req.user.id, req.user.id]
+      );
+
+      res.status(200).json({
+        success: true,
+        message: 'Password updated successfully',
+      });
+    } catch (error: any) {
+      console.error('[AuthController.changePassword]:', error);
+      res.status(500).json({ success: false, message: 'Failed to update password' });
     }
   },
 };
