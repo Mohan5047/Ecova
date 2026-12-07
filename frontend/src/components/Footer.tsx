@@ -52,7 +52,7 @@ export const Footer: React.FC = () => {
           <ul>
             <li><Link to="/authority">Authority Portal</Link></li>
             <li><Link to="/admin">Admin Console</Link></li>
-            <li><Link to="/profile">User Profile</Link></li>
+            <li><Link to="/settings">Account Settings</Link></li>
             <li><Link to="/login">Sign In</Link></li>
           </ul>
         </div>

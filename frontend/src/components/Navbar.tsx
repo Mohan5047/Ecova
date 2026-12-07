@@ -14,6 +14,7 @@ import {
   Building2,
   PhoneCall,
   Compass,
+  Settings,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
@@ -182,9 +183,9 @@ export function Navbar() {
             {isAuthenticated ? (
               <div className="auth-menu">
                 <Link
-                  to="/profile"
+                  to="/settings"
                   className="user-profile-btn"
-                  title={`${user?.name} (${user?.role})`}
+                  title={`${user?.name} (${user?.role}) — Account Settings`}
                 >
                   <span className="user-avatar-badge">
                     {user?.role === "authority" ? (
@@ -198,6 +199,14 @@ export function Navbar() {
                   <span className="user-name-short">
                     {user?.name.split(" ")[0]}
                   </span>
+                </Link>
+                <Link
+                  to="/settings"
+                  className="nav-icon-button"
+                  title="Settings"
+                  aria-label="Settings"
+                >
+                  <Settings size={17} />
                 </Link>
                 <button
                   type="button"
@@ -276,9 +285,9 @@ export function Navbar() {
                 <Link to="/reports" onClick={closeMenu}>
                   My Reports
                 </Link>
-                <Link to="/profile" onClick={closeMenu}>
-                  <UserIcon size={16} />
-                  Profile ({user?.name})
+                <Link to="/settings" onClick={closeMenu}>
+                  <Settings size={16} />
+                  Profile & Settings ({user?.name})
                 </Link>
                 <button
                   type="button"

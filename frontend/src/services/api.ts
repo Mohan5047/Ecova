@@ -1,4 +1,13 @@
-import type { Report, User, Notification, ReportStatus, DashboardStats } from '../types';
+import type {
+  Report,
+  User,
+  UserPreferences,
+  SystemSettings,
+  CategoryItem,
+  Notification,
+  ReportStatus,
+  DashboardStats,
+} from '../types';
 import { socketService } from './socket';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -34,6 +43,21 @@ function normalizeUser(raw: any): User {
     phone: raw.phone || undefined,
     role: (raw.role || 'CITIZEN').toLowerCase() as any,
     department: raw.department || undefined,
+    wardZone: raw.ward_zone || raw.wardZone || undefined,
+    profileImage: raw.profile_image || raw.profileImage || undefined,
+    isActive: raw.is_active !== undefined ? !!raw.is_active : true,
+    preferences: raw.preferences || {
+      emailAlerts: true,
+      pushAlerts: true,
+      statusAlerts: true,
+      publicProfile: false,
+      defaultMapView: 'grid',
+      compactCards: false,
+    },
+    reportsSubmitted:
+      raw.reportsSubmitted !== undefined ? parseInt(raw.reportsSubmitted, 10) : undefined,
+    reportsResolved:
+      raw.reportsResolved !== undefined ? parseInt(raw.reportsResolved, 10) : undefined,
     createdAt: raw.created_at || raw.createdAt || new Date().toISOString(),
   };
 }
@@ -176,12 +200,33 @@ export const api = {
     }
   },
 
-  async updateProfile(updates: { fullName?: string; phone?: string; profileImage?: string }): Promise<User> {
+  async updateProfile(updates: {
+    fullName?: string;
+    phone?: string;
+    department?: string;
+    wardZone?: string;
+    profileImage?: string;
+  }): Promise<User> {
     const res = await this.request('/auth/profile', {
       method: 'PATCH',
       body: JSON.stringify(updates),
     });
     return normalizeUser(res.data);
+  },
+
+  async updatePreferences(preferences: Partial<UserPreferences>): Promise<User> {
+    const res = await this.request('/auth/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(preferences),
+    });
+    return normalizeUser(res.data);
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await this.request('/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
   },
 
   logout(): void {
@@ -393,12 +438,84 @@ export const api = {
     return res.data;
   },
 
-  async createAuthority(data: { fullName: string; email: string; phone?: string; password: string }): Promise<User> {
+  async createAuthority(data: {
+    fullName: string;
+    email: string;
+    phone?: string;
+    password: string;
+    department?: string;
+    wardZone?: string;
+  }): Promise<User> {
     const res = await this.request('/admin/authority', {
       method: 'POST',
       body: JSON.stringify(data),
     });
     return normalizeUser(res.data);
+  },
+
+  async updateAdminUser(
+    id: string,
+    updates: { role?: string; department?: string; wardZone?: string; isActive?: boolean }
+  ): Promise<User> {
+    const res = await this.request(`/admin/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
+    return normalizeUser(res.data);
+  },
+
+  async getPublicSettings(): Promise<Partial<SystemSettings>> {
+    try {
+      const res = await this.request('/settings/public');
+      return res.data || {};
+    } catch {
+      return {};
+    }
+  },
+
+  async getAdminSettings(): Promise<{ settings: SystemSettings; items: any[] }> {
+    const res = await this.request('/admin/settings');
+    return res.data;
+  },
+
+  async updateAdminSettings(settings: Partial<SystemSettings>): Promise<SystemSettings> {
+    const res = await this.request('/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ settings }),
+    });
+    return res.data.settings;
+  },
+
+  async getAdminCategories(): Promise<CategoryItem[]> {
+    const res = await this.request('/admin/categories');
+    return res.data || [];
+  },
+
+  async createCategory(data: { name: string; description?: string; icon?: string }): Promise<CategoryItem> {
+    const res = await this.request('/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return res.data;
+  },
+
+  async updateCategory(
+    id: number,
+    data: { name?: string; description?: string; icon?: string; isActive?: boolean }
+  ): Promise<CategoryItem> {
+    const res = await this.request(`/admin/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+    return res.data;
+  },
+
+  async assignReportAuthority(reportIdOrCode: string, authorityId: string): Promise<Report> {
+    const res = await this.request(`/admin/reports/${reportIdOrCode}/assign`, {
+      method: 'PATCH',
+      body: JSON.stringify({ authorityId }),
+    });
+    return normalizeReport(res.data);
   },
 
   // ==========================================

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import type { User, UserRole } from '../types';
+import type { User, UserRole, UserPreferences } from '../types';
 import { api } from '../services/api';
 
 interface AuthContextType {
@@ -9,7 +9,16 @@ interface AuthContextType {
   login: (email: string, password?: string) => Promise<User>;
   register: (name: string, email: string, password?: string, phone?: string) => Promise<User>;
   logout: () => void;
-  updateProfile: (updates: { name?: string; phone?: string; department?: string }) => Promise<void>;
+  refreshProfile: () => Promise<void>;
+  updateProfile: (updates: {
+    name?: string;
+    phone?: string;
+    department?: string;
+    wardZone?: string;
+    profileImage?: string;
+  }) => Promise<void>;
+  updatePreferences: (prefs: Partial<UserPreferences>) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   switchDemoRole: (role: UserRole) => Promise<void>;
 }
 
@@ -62,18 +71,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
-  const updateProfile = async (updates: { name?: string; phone?: string; department?: string }) => {
+  const refreshProfile = async () => {
+    const profile = await api.getProfile();
+    if (profile) {
+      setUser(profile);
+    }
+  };
+
+  const updateProfile = async (updates: {
+    name?: string;
+    phone?: string;
+    department?: string;
+    wardZone?: string;
+    profileImage?: string;
+  }) => {
     if (!user) return;
     try {
       const updated = await api.updateProfile({
         fullName: updates.name,
         phone: updates.phone,
+        department: updates.department,
+        wardZone: updates.wardZone,
+        profileImage: updates.profileImage,
       });
-      setUser(updated);
+      setUser((prev) => ({
+        ...updated,
+        reportsSubmitted: prev?.reportsSubmitted,
+        reportsResolved: prev?.reportsResolved,
+      }));
     } catch (err) {
       console.error('[AuthContext] Failed to update profile:', err);
       throw err;
     }
+  };
+
+  const updatePreferences = async (prefs: Partial<UserPreferences>) => {
+    if (!user) return;
+    try {
+      const updated = await api.updatePreferences(prefs);
+      setUser((prev) => ({
+        ...updated,
+        reportsSubmitted: prev?.reportsSubmitted,
+        reportsResolved: prev?.reportsResolved,
+      }));
+    } catch (err) {
+      console.error('[AuthContext] Failed to update preferences:', err);
+      throw err;
+    }
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    await api.changePassword(currentPassword, newPassword);
   };
 
   const switchDemoRole = async (role: UserRole) => {
@@ -99,7 +147,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         register,
         logout,
+        refreshProfile,
         updateProfile,
+        updatePreferences,
+        changePassword,
         switchDemoRole,
       }}
     >

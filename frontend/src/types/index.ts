@@ -1,5 +1,14 @@
 export type UserRole = 'citizen' | 'authority' | 'admin';
 
+export interface UserPreferences {
+  emailAlerts: boolean;
+  pushAlerts: boolean;
+  statusAlerts: boolean;
+  publicProfile: boolean;
+  defaultMapView: 'grid' | 'map';
+  compactCards: boolean;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -7,7 +16,34 @@ export interface User {
   phone?: string;
   role: UserRole;
   department?: string;
+  wardZone?: string;
+  profileImage?: string;
+  isActive?: boolean;
+  preferences?: UserPreferences;
+  reportsSubmitted?: number;
+  reportsResolved?: number;
   createdAt: string;
+}
+
+export interface SystemSettings {
+  platform_name: string;
+  support_email: string;
+  helpline_number: string;
+  auto_assign_authorities: boolean;
+  allow_public_registration: boolean;
+  require_photo_evidence: boolean;
+  max_upload_mb: number;
+  default_sla_hours: number;
+  maintenance_mode: boolean;
+}
+
+export interface CategoryItem {
+  id: number;
+  name: string;
+  description: string;
+  icon: string;
+  is_active?: boolean;
+  report_count?: number;
 }
 
 export type ReportStatus = 'Submitted' | 'Under Review' | 'Action Taken' | 'Resolved';
