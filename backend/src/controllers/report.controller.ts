@@ -15,6 +15,23 @@ export const reportController = {
         return;
       }
 
+      // Check platform system settings (maintenance_mode & auto_assign_authorities)
+      const sysSettingsRes = await query<{ key: string; value: any }>(
+        `SELECT key, value FROM system_settings WHERE key IN ('maintenance_mode', 'auto_assign_authorities')`
+      ).catch(() => ({ rows: [] as { key: string; value: any }[] }));
+      const sysMap: Record<string, any> = {};
+      for (const row of sysSettingsRes.rows) {
+        sysMap[row.key] = row.value;
+      }
+
+      if (sysMap.maintenance_mode === true && req.user.role !== 'ADMIN') {
+        res.status(503).json({
+          success: false,
+          message: 'ECOVA is currently in maintenance mode. New report submissions are temporarily paused.',
+        });
+        return;
+      }
+
       const { category, description, severity, latitude, longitude, address } = req.body;
 
       if (!category) {
@@ -62,19 +79,21 @@ export const reportController = {
         }
       }
 
-      // Find responsible authority based on category
+      // Find responsible authority based on category (if auto_assign_authorities is enabled)
       let assignedAuthorityId: string | null = null;
-      const authorityRes = await query<{ id: string; email: string }>(
-        `SELECT id, email FROM users WHERE role = 'AUTHORITY' AND is_active = true ORDER BY created_at ASC`
-      );
+      if (sysMap.auto_assign_authorities !== false) {
+        const authorityRes = await query<{ id: string; email: string }>(
+          `SELECT id, email FROM users WHERE role = 'AUTHORITY' AND is_active = true ORDER BY created_at ASC`
+        );
 
-      if (authorityRes.rows.length > 0) {
-        // Route Water to water authority if available, otherwise first authority
-        if (catId === 2) {
-          const waterAuth = authorityRes.rows.find((a) => a.email.includes('water'));
-          assignedAuthorityId = waterAuth ? waterAuth.id : authorityRes.rows[0].id;
-        } else {
-          assignedAuthorityId = authorityRes.rows[0].id;
+        if (authorityRes.rows.length > 0) {
+          // Route Water to water authority if available, otherwise first authority
+          if (catId === 2) {
+            const waterAuth = authorityRes.rows.find((a) => a.email.includes('water'));
+            assignedAuthorityId = waterAuth ? waterAuth.id : authorityRes.rows[0].id;
+          } else {
+            assignedAuthorityId = authorityRes.rows[0].id;
+          }
         }
       }
 

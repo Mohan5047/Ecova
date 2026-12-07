@@ -36,6 +36,32 @@ router.get('/categories', async (_req: Request, res: Response) => {
   }
 });
 
+// Public system configuration endpoint
+router.get('/settings/public', async (_req: Request, res: Response) => {
+  try {
+    const result = await query<{ key: string; value: any }>(
+      `SELECT key, value FROM system_settings
+       WHERE key IN (
+         'platform_name', 'support_email', 'helpline_number',
+         'allow_public_registration', 'require_photo_evidence',
+         'max_upload_mb', 'default_sla_hours', 'maintenance_mode'
+       )`
+    );
+    const settings: Record<string, any> = {};
+    for (const row of result.rows) {
+      settings[row.key] = row.value;
+    }
+    res.status(200).json({
+      success: true,
+      message: 'Public settings retrieved',
+      data: settings,
+    });
+  } catch (error: any) {
+    console.error('[Public Settings API]:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve public settings' });
+  }
+});
+
 // Mount modules
 router.use('/auth', authRoutes);
 router.use('/reports', reportRoutes);

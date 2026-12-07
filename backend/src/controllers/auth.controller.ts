@@ -11,6 +11,18 @@ export const authController = {
    */
   async register(req: Request, res: Response): Promise<void> {
     try {
+      const regSetting = await query<{ value: boolean }>(
+        `SELECT value FROM system_settings WHERE key = 'allow_public_registration'`
+      ).catch(() => ({ rows: [] as { value: boolean }[] }));
+
+      if (regSetting.rows.length > 0 && regSetting.rows[0].value === false) {
+        res.status(403).json({
+          success: false,
+          message: 'Public citizen registration is temporarily paused by system administrators.',
+        });
+        return;
+      }
+
       const { fullName, email, password, phone } = req.body;
 
       if (!fullName || !fullName.trim()) {
