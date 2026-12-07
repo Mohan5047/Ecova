@@ -23,16 +23,17 @@ import '../App.css';
 
 export function CommunityIssues() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>(
+    user?.preferences?.defaultMapView || 'grid'
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [upvotingId, setUpvotingId] = useState<string | null>(null);
-
-  const categories = [
+  const [categories, setCategories] = useState<string[]>([
     'ALL',
     'Waste & Garbage',
     'Water Issue',
@@ -40,17 +41,31 @@ export function CommunityIssues() {
     'Nature & Greenery',
     'Public Surroundings',
     'Other',
-  ];
+  ]);
 
   const statuses = ['ALL', 'Submitted', 'Under Review', 'Action Taken', 'Resolved'];
+
+  useEffect(() => {
+    if (user?.preferences?.defaultMapView) {
+      setViewMode(user.preferences.defaultMapView);
+    }
+  }, [user?.preferences?.defaultMapView]);
 
   useEffect(() => {
     let isMounted = true;
     async function fetchReports() {
       setLoading(true);
       try {
-        const data = await api.getReports();
-        if (isMounted) setReports(data);
+        const [data, cats] = await Promise.all([
+          api.getReports(),
+          api.getCategories().catch(() => []),
+        ]);
+        if (isMounted) {
+          setReports(data);
+          if (cats.length > 0) {
+            setCategories(['ALL', ...cats.map((c) => c.name)]);
+          }
+        }
       } catch (err) {
         console.error('Failed to load community reports:', err);
       } finally {
@@ -250,7 +265,7 @@ export function CommunityIssues() {
           </div>
         ) : (
           /* GRID VIEW */
-          <div className="reports-card-grid">
+          <div className={`reports-card-grid ${user?.preferences?.compactCards ? 'compact' : ''}`}>
             {filteredReports.map((report) => (
               <div
                 key={report.id}

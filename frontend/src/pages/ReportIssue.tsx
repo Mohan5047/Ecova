@@ -48,6 +48,26 @@ export function ReportIssue() {
   const [submitted, setSubmitted] = useState(false);
   const [generatedReportId, setGeneratedReportId] = useState("");
 
+  // System settings (fetched dynamically)
+  const [requirePhoto, setRequirePhoto] = useState(true);
+  const [maxUploadMb, setMaxUploadMb] = useState(6);
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
+
+  // Load dynamic public system settings
+  useEffect(() => {
+    api.getPublicSettings().then((s) => {
+      if (typeof s.require_photo_evidence === "boolean") {
+        setRequirePhoto(s.require_photo_evidence);
+      }
+      if (typeof s.max_upload_mb === "number" && s.max_upload_mb > 0) {
+        setMaxUploadMb(s.max_upload_mb);
+      }
+      if (typeof s.maintenance_mode === "boolean") {
+        setMaintenanceMode(s.maintenance_mode);
+      }
+    });
+  }, []);
+
   // Read preselected category from query params
   useEffect(() => {
     const categoryParam = searchParams.get("category");
@@ -94,9 +114,9 @@ export function ReportIssue() {
       return;
     }
 
-    // Validate size: max 6MB
-    if (file.size > 6 * 1024 * 1024) {
-      setPhotoError("Image size exceeds 6MB limit. Please choose a smaller photo.");
+    // Validate size dynamically from system settings
+    if (file.size > maxUploadMb * 1024 * 1024) {
+      setPhotoError(`Image size exceeds ${maxUploadMb}MB limit. Please choose a smaller photo.`);
       return;
     }
 
@@ -156,7 +176,11 @@ export function ReportIssue() {
     event.preventDefault();
     setFormError("");
 
-    if (!photo) {
+    if (maintenanceMode) {
+      setFormError("ECOVA is currently in maintenance mode. Submissions are temporarily paused.");
+      return;
+    }
+    if (requirePhoto && !photo) {
       setFormError("Please upload a photo of the issue (Step 01).");
       return;
     }
@@ -180,7 +204,9 @@ export function ReportIssue() {
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append("photo", photo);
+      if (photo) {
+        formData.append("photo", photo);
+      }
       formData.append("category", category);
       formData.append("description", description.trim());
       formData.append("severity", severity.toUpperCase());
@@ -320,6 +346,16 @@ export function ReportIssue() {
           </p>
         </div>
 
+        {/* MAINTENANCE WARNING BANNER */}
+        {maintenanceMode && (
+          <div className="form-error-banner" role="alert" style={{ marginBottom: 16 }}>
+            <AlertTriangle size={18} />
+            <span>
+              System Maintenance Notice: Report submissions are temporarily paused by administrators.
+            </span>
+          </div>
+        )}
+
         {/* FORM ERROR BANNER */}
         {formError && (
           <div className="form-error-banner" role="alert">
@@ -350,8 +386,8 @@ export function ReportIssue() {
                 <div className="upload-icon">
                   <Camera size={25} />
                 </div>
-                <strong>Upload photo evidence</strong>
-                <span>PNG, JPG, or JPEG up to 6MB</span>
+                <strong>Upload photo evidence {!requirePhoto && "(Optional)"}</strong>
+                <span>PNG, JPG, or JPEG up to {maxUploadMb}MB</span>
                 <div className="upload-button">
                   <Upload size={16} />
                   Choose photo from device

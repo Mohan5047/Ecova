@@ -45,6 +45,7 @@ export function Navbar() {
 
     // Listen for live real-time notifications via Socket.IO
     const unsubscribe = socketService.onNotification((newNotif: any) => {
+      if (user?.preferences?.pushAlerts === false) return;
       setNotifications((prev) => [
         {
           id: newNotif.id?.toString() || Date.now().toString(),

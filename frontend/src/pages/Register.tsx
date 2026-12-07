@@ -1,12 +1,22 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Leaf, Eye, EyeOff, Lock, Mail, User, Phone, ArrowRight, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { api } from "../services/api";
 import "../App.css";
 
 export function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
+  const [registrationAllowed, setRegistrationAllowed] = useState(true);
+
+  useEffect(() => {
+    api.getPublicSettings().then((s) => {
+      if (typeof s.allow_public_registration === "boolean") {
+        setRegistrationAllowed(s.allow_public_registration);
+      }
+    });
+  }, []);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -72,6 +82,12 @@ export function Register() {
             <h2>Join ECOVA</h2>
             <p>Create your citizen account to report civic issues and follow community improvements.</p>
           </div>
+
+          {!registrationAllowed && (
+            <div className="auth-error-banner" role="alert">
+              <span>Public citizen registration is temporarily paused by system administrators.</span>
+            </div>
+          )}
 
           {error && (
             <div className="auth-error-banner" role="alert">

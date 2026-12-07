@@ -11,7 +11,9 @@ import {
   ExternalLink,
   MapPin,
   Save,
+  Settings,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import StatusBadge from "../components/StatusBadge";
@@ -119,16 +121,22 @@ export function AuthorityDashboard() {
       <main className="report-container authority-container">
         {/* AUTHORITY HEADER BANNER */}
         <div className="authority-header-card">
-          <div className="authority-title-row">
-            <div className="authority-badge-pill">
-              <Building2 size={15} />
-              <span>MUNICIPAL & CIVIC AUTHORITY CONSOLE</span>
+          <div className="authority-title-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+            <div>
+              <div className="authority-badge-pill">
+                <Building2 size={15} />
+                <span>MUNICIPAL & CIVIC AUTHORITY CONSOLE</span>
+              </div>
+              <h1>Department Operations Console</h1>
+              <p>
+                Signed in as <strong>{user?.name || "Sanitation Supervisor"}</strong> ({user?.department || "Civic Environmental Sanitation Wing"}{user?.wardZone ? ` • ${user.wardZone}` : ""}).
+                Manage assigned community reports, deploy remediation teams, and broadcast status resolutions.
+              </p>
             </div>
-            <h1>Department Operations Console</h1>
-            <p>
-              Signed in as <strong>{user?.name || "Sanitation Supervisor"}</strong> ({user?.department || "Civic Environmental Sanitation Wing"}).
-              Manage assigned community reports, deploy remediation teams, and broadcast status resolutions.
-            </p>
+            <Link to="/settings" className="secondary-button small-btn" style={{ alignSelf: "flex-start" }}>
+              <Settings size={15} />
+              Department & Alert Settings
+            </Link>
           </div>
         </div>
 
