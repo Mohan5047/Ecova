@@ -26,6 +26,7 @@ import Footer from "../components/Footer";
 import StatusBadge from "../components/StatusBadge";
 import Modal from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
+import { useSettings } from "../context/SettingsContext";
 import { api } from "../services/api";
 import type { Report, User, SystemSettings, CategoryItem } from "../types";
 import "../App.css";
@@ -34,6 +35,7 @@ type AdminTab = "overview" | "users" | "reports" | "categories" | "settings";
 
 export function AdminDashboard() {
   const { user: currentUser } = useAuth();
+  const { refreshSettings } = useSettings();
   const [reports, setReports] = useState<Report[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
@@ -282,6 +284,7 @@ export function AdminDashboard() {
     try {
       const updated = await api.updateAdminSettings(settings);
       setSettings((prev) => ({ ...prev, ...updated }));
+      await refreshSettings();
       showSuccess("Platform system settings saved to PostgreSQL!");
     } catch (err: any) {
       showError(err.message || "Failed to save system settings.");

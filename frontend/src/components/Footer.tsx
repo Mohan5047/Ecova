@@ -1,8 +1,10 @@
  import React from 'react';
-import { Leaf, ShieldCheck, Heart } from 'lucide-react';
+import { Leaf, ShieldCheck, Heart, Mail, PhoneCall } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useSettings } from '../context/SettingsContext';
 
 export const Footer: React.FC = () => {
+  const { settings } = useSettings();
   return (
     <footer className="ecova-footer">
       <div className="footer-container">
@@ -11,19 +13,25 @@ export const Footer: React.FC = () => {
             <span className="logo-icon">
               <Leaf size={18} />
             </span>
-            ECOVA
+            {settings.platform_name || 'ECOVA'}
           </Link>
           <p className="footer-tagline">
             Civic and environmental issue reporting and response platform.
             Turning community concerns into prompt, transparent action.
           </p>
-          <div className="footer-badges">
+          <div className="footer-badges" style={{ flexWrap: 'wrap' }}>
             <span className="footer-pill">
               <ShieldCheck size={14} /> Official Civic Tech
             </span>
             <span className="footer-pill">
               <Heart size={14} /> For Clean Communities
             </span>
+            <a href={`mailto:${settings.support_email}`} className="footer-pill" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <Mail size={14} /> {settings.support_email}
+            </a>
+            <a href={`tel:${settings.helpline_number}`} className="footer-pill" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <PhoneCall size={14} /> Helpline: {settings.helpline_number}
+            </a>
           </div>
         </div>
 

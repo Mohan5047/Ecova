@@ -4,6 +4,7 @@ import type {
   UserPreferences,
   SystemSettings,
   CategoryItem,
+  ActivityLogItem,
   Notification,
   ReportStatus,
   DashboardStats,
@@ -36,6 +37,16 @@ function toBackendStatus(frontendStatus: string): string {
 }
 
 function normalizeUser(raw: any): User {
+  const rawImg = raw.profile_image || raw.profileImage;
+  const socketOrigin = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+  const profileImage = rawImg
+    ? rawImg.startsWith('http')
+      ? rawImg
+      : rawImg.startsWith('/uploads')
+      ? `${socketOrigin}${rawImg}`
+      : rawImg
+    : undefined;
+
   return {
     id: raw.id,
     name: raw.full_name || raw.name || 'Citizen',
@@ -44,15 +55,20 @@ function normalizeUser(raw: any): User {
     role: (raw.role || 'CITIZEN').toLowerCase() as any,
     department: raw.department || undefined,
     wardZone: raw.ward_zone || raw.wardZone || undefined,
-    profileImage: raw.profile_image || raw.profileImage || undefined,
+    profileImage,
     isActive: raw.is_active !== undefined ? !!raw.is_active : true,
     preferences: raw.preferences || {
       emailAlerts: true,
       pushAlerts: true,
       statusAlerts: true,
+      smsAlerts: false,
       publicProfile: false,
       defaultMapView: 'grid',
       compactCards: false,
+      highContrast: false,
+      reducedMotion: false,
+      onDuty: true,
+      language: 'en',
     },
     reportsSubmitted:
       raw.reportsSubmitted !== undefined ? parseInt(raw.reportsSubmitted, 10) : undefined,
@@ -227,6 +243,39 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
+  },
+
+  async uploadAvatar(file: File): Promise<User> {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const res = await this.request('/auth/avatar', {
+      method: 'POST',
+      body: formData,
+    });
+    return normalizeUser(res.data);
+  },
+
+  async getAccountActivity(): Promise<ActivityLogItem[]> {
+    const res = await this.request('/auth/activity');
+    return res.data || [];
+  },
+
+  async deactivateAccount(password: string): Promise<void> {
+    await this.request('/auth/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ password }),
+    });
+    this.logout();
+  },
+
+  async getPublicStats(): Promise<{
+    totalReports: number;
+    underReview: number;
+    resolved: number;
+    communities: number;
+  }> {
+    const res = await this.request('/stats/public');
+    return res.data;
   },
 
   logout(): void {

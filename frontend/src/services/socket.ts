@@ -76,4 +76,15 @@ export const socketService = {
       socket?.off('report:new', callback);
     };
   },
+
+  /**
+   * Subscribe to live admin system settings updates
+   */
+  onSettingsUpdated(callback: (settings: any) => void): () => void {
+    if (!socket) this.connect();
+    socket?.on('settings:updated', callback);
+    return () => {
+      socket?.off('settings:updated', callback);
+    };
+  },
 };

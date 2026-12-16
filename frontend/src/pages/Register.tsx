@@ -1,22 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Leaf, Eye, EyeOff, Lock, Mail, User, Phone, ArrowRight, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { api } from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 import "../App.css";
 
 export function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
-  const [registrationAllowed, setRegistrationAllowed] = useState(true);
-
-  useEffect(() => {
-    api.getPublicSettings().then((s) => {
-      if (typeof s.allow_public_registration === "boolean") {
-        setRegistrationAllowed(s.allow_public_registration);
-      }
-    });
-  }, []);
+  const { settings } = useSettings();
+  const registrationAllowed = settings.allow_public_registration ?? true;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

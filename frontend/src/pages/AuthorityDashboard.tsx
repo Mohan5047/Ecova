@@ -20,6 +20,7 @@ import StatusBadge from "../components/StatusBadge";
 import Modal from "../components/Modal";
 import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
+import { useSettings } from "../context/SettingsContext";
 import { api } from "../services/api";
 import type { Report, ReportStatus } from "../types";
 import "../App.css";
@@ -27,6 +28,7 @@ import "../App.css";
 export function AuthorityDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { settings } = useSettings();
   const [reports, setReports] = useState<Report[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -40,8 +42,8 @@ export function AuthorityDashboard() {
 
   const refreshReports = async () => {
     try {
-      const list = await api.getReports();
-      setReports(list);
+      const dashData = await api.getAuthorityDashboard();
+      setReports(dashData.reports);
     } catch (err) {
       console.error("Failed to load authority reports:", err);
     }
@@ -125,7 +127,7 @@ export function AuthorityDashboard() {
             <div>
               <div className="authority-badge-pill">
                 <Building2 size={15} />
-                <span>MUNICIPAL & CIVIC AUTHORITY CONSOLE</span>
+                <span>MUNICIPAL & CIVIC AUTHORITY CONSOLE • SLA TARGET: {settings.default_sla_hours || 48}H • {user?.preferences?.onDuty === false ? "OFF DUTY" : "ON DUTY"}</span>
               </div>
               <h1>Department Operations Console</h1>
               <p>

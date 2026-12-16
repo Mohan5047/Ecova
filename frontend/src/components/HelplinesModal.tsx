@@ -1,6 +1,7 @@
 import React from 'react';
 import { PhoneCall, ShieldAlert, Droplets, Trash2, TreePine, AlertTriangle } from 'lucide-react';
 import Modal from './Modal';
+import { useSettings } from '../context/SettingsContext';
 
 interface HelplinesModalProps {
   isOpen: boolean;
@@ -8,11 +9,12 @@ interface HelplinesModalProps {
 }
 
 export const HelplinesModal: React.FC<HelplinesModalProps> = ({ isOpen, onClose }) => {
+  const { settings } = useSettings();
   const helplines = [
     {
       category: 'Municipal & Civic Emergency',
-      title: 'Municipal Control Room & Citizen Dispatch',
-      number: '1533',
+      title: `${settings.platform_name || 'ECOVA'} Primary Control Room & Citizen Dispatch`,
+      number: settings.helpline_number || '1533',
       available: '24/7 Toll-Free',
       icon: PhoneCall,
       color: '#0f5132',
@@ -76,7 +78,10 @@ export const HelplinesModal: React.FC<HelplinesModalProps> = ({ isOpen, onClose 
       <div style={{ padding: '4px 0' }}>
         <p style={{ fontSize: '13.5px', color: '#64748b', marginBottom: '18px', lineHeight: 1.5 }}>
           For life-threatening or immediate environmental hazards requiring instant municipal dispatch,
-          contact the respective public control cells directly:
+          contact the respective public control cells directly or email{' '}
+          <a href={`mailto:${settings.support_email}`} style={{ color: '#0f5132', fontWeight: 700 }}>
+            {settings.support_email}
+          </a>:
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '60vh', overflowY: 'auto' }}>

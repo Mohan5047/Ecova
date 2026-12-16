@@ -19,6 +19,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { api } from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 import { InteractiveMap } from "../components/InteractiveMap";
 import "../App.css";
 
@@ -26,6 +27,7 @@ export function ReportIssue() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const { settings } = useSettings();
 
   // FORM STATES
   const [category, setCategory] = useState("");
@@ -48,25 +50,9 @@ export function ReportIssue() {
   const [submitted, setSubmitted] = useState(false);
   const [generatedReportId, setGeneratedReportId] = useState("");
 
-  // System settings (fetched dynamically)
-  const [requirePhoto, setRequirePhoto] = useState(true);
-  const [maxUploadMb, setMaxUploadMb] = useState(6);
-  const [maintenanceMode, setMaintenanceMode] = useState(false);
-
-  // Load dynamic public system settings
-  useEffect(() => {
-    api.getPublicSettings().then((s) => {
-      if (typeof s.require_photo_evidence === "boolean") {
-        setRequirePhoto(s.require_photo_evidence);
-      }
-      if (typeof s.max_upload_mb === "number" && s.max_upload_mb > 0) {
-        setMaxUploadMb(s.max_upload_mb);
-      }
-      if (typeof s.maintenance_mode === "boolean") {
-        setMaintenanceMode(s.maintenance_mode);
-      }
-    });
-  }, []);
+  const requirePhoto = settings.require_photo_evidence ?? true;
+  const maxUploadMb = settings.max_upload_mb > 0 ? settings.max_upload_mb : 6;
+  const maintenanceMode = !!settings.maintenance_mode;
 
   // Read preselected category from query params
   useEffect(() => {

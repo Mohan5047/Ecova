@@ -23,11 +23,13 @@ import { LoadingSpinner } from "../components/LoadingSpinner";
 import { InteractiveMap } from "../components/InteractiveMap";
 import { HelplinesModal } from "../components/HelplinesModal";
 import { api } from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 import type { Report } from "../types";
 import "../App.css";
 
 export function ReportTracking() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { settings } = useSettings();
   const [reportIdInput, setReportIdInput] = useState("");
   const [currentReport, setCurrentReport] = useState<Report | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
@@ -517,7 +519,7 @@ export function ReportTracking() {
         <div className="print-slip-container">
           <div className="print-slip-header">
             <div className="print-slip-brand">
-              <h2>ECOVA CIVIC RESPONSE NETWORK</h2>
+              <h2>{(settings.platform_name || "ECOVA").toUpperCase()}</h2>
               <span>Official Issue Acknowledgement & Tracking Slip</span>
             </div>
             <div className="print-slip-badge">
@@ -555,7 +557,7 @@ export function ReportTracking() {
           </div>
 
           <div className="print-slip-footer">
-            <p>Generated via ECOVA Civic Intelligence Portal • Verify status online at: https://ecova.gov/tracking?id={currentReport.id}</p>
+            <p>Generated via {settings.platform_name || "ECOVA"} • Support: {settings.support_email} • Helpline: {settings.helpline_number} • Ref: {currentReport.id}</p>
             <p className="print-slip-legal">This document serves as an electronic acknowledgement receipt for civic grievances submitted pursuant to municipal transparency protocols.</p>
           </div>
         </div>

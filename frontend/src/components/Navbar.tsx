@@ -17,6 +17,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useSettings } from "../context/SettingsContext";
 import { api } from "../services/api";
 import { socketService } from "../services/socket";
 import type { Notification } from "../types";
@@ -29,6 +30,7 @@ export function Navbar() {
   const [helplinesOpen, setHelplinesOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const { user, isAuthenticated, logout } = useAuth();
+  const { settings } = useSettings();
   const location = useLocation();
 
   const refreshNotifications = async () => {
@@ -105,7 +107,7 @@ export function Navbar() {
             <span className="logo-icon">
               <Leaf size={20} />
             </span>
-            <span>ECOVA</span>
+            <span>{settings.platform_name?.split(" ")[0] || "ECOVA"}</span>
           </Link>
 
           {/* DESKTOP NAV LINKS */}
@@ -189,7 +191,13 @@ export function Navbar() {
                   title={`${user?.name} (${user?.role}) — Account Settings`}
                 >
                   <span className="user-avatar-badge">
-                    {user?.role === "authority" ? (
+                    {user?.profileImage ? (
+                      <img
+                        src={user.profileImage}
+                        alt={user.name}
+                        style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
+                      />
+                    ) : user?.role === "authority" ? (
                       <Building2 size={13} />
                     ) : user?.role === "admin" ? (
                       <ShieldCheck size={13} />

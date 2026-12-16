@@ -2,11 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Leaf, Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck, Building2, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useSettings } from "../context/SettingsContext";
 import "../App.css";
 
 export function Login() {
   const navigate = useNavigate();
   const { login, switchDemoRole } = useAuth();
+  const { settings } = useSettings();
+  const [resetNotice, setResetNotice] = useState("");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -86,6 +89,18 @@ export function Login() {
             <p>Access your citizen reports, municipal actions, and local civic updates.</p>
           </div>
 
+          {settings.maintenance_mode && (
+            <div className="auth-error-banner" role="alert" style={{ marginBottom: 14 }}>
+              <span>System maintenance mode is currently active. Citizen report intake is temporarily paused.</span>
+            </div>
+          )}
+
+          {resetNotice && (
+            <div className="modal-success-banner" style={{ marginBottom: 14 }}>
+              <span>{resetNotice}</span>
+            </div>
+          )}
+
           {error && (
             <div className="auth-error-banner" role="alert">
               <span>{error}</span>
@@ -117,7 +132,11 @@ export function Login() {
                 <button
                   type="button"
                   className="auth-forgot-link"
-                  onClick={() => alert("Password reset link has been simulated to your email.")}
+                  onClick={() =>
+                    setResetNotice(
+                      `For account recovery or password resets, contact ${settings.support_email} or sign in to change your password in Settings.`
+                    )
+                  }
                 >
                   Forgot password?
                 </button>

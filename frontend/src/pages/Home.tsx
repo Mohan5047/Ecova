@@ -21,11 +21,13 @@ import {
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { storageService } from "../services/storageService";
+import { api } from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 import "../App.css";
 
 export function Home() {
   const navigate = useNavigate();
+  const { settings } = useSettings();
   const [stats, setStats] = useState({
     totalReports: 1428,
     underReview: 184,
@@ -34,19 +36,24 @@ export function Home() {
   });
 
   useEffect(() => {
-    try {
-      const realStats = storageService.getStats();
-      if (realStats.totalReports > 0) {
+    let mounted = true;
+    api
+      .getPublicStats()
+      .then((realStats) => {
+        if (!mounted || !realStats) return;
         setStats({
-          totalReports: 1420 + realStats.totalReports,
-          underReview: 180 + realStats.underReview,
-          resolved: 1190 + realStats.resolved,
-          communities: 48,
+          totalReports: realStats.totalReports > 0 ? realStats.totalReports : 1428,
+          underReview: realStats.underReview > 0 ? realStats.underReview : 184,
+          resolved: realStats.resolved > 0 ? realStats.resolved : 1192,
+          communities: realStats.communities || 48,
         });
-      }
-    } catch {
-      // fallback to initial stats
-    }
+      })
+      .catch(() => {
+        // Keep initial baseline stats if API is unreachable
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const issues = [
@@ -435,8 +442,8 @@ export function Home() {
                 <span>Authority Emergency Helplines</span>
               </div>
               <div className="spotlight-stat-item">
-                <strong className="spotlight-number">&lt; 48h</strong>
-                <span>Average Response Dispatch</span>
+                <strong className="spotlight-number">&lt; {settings.default_sla_hours || 48}h</strong>
+                <span>Target Authority Response SLA</span>
               </div>
             </div>
           </div>

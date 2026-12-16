@@ -4,9 +4,23 @@ export interface UserPreferences {
   emailAlerts: boolean;
   pushAlerts: boolean;
   statusAlerts: boolean;
+  smsAlerts?: boolean;
   publicProfile: boolean;
   defaultMapView: 'grid' | 'map';
   compactCards: boolean;
+  highContrast?: boolean;
+  reducedMotion?: boolean;
+  onDuty?: boolean;
+  language?: string;
+}
+
+export interface ActivityLogItem {
+  id: number;
+  action: string;
+  entity_type: string;
+  entity_id?: string;
+  metadata?: Record<string, any>;
+  created_at: string;
 }
 
 export interface User {
