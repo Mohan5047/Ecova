@@ -59,23 +59,39 @@ Authorization: Bearer <your_jwt_token>
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | No | Any | System health check |
 | `GET` | `/api/categories` | No | Any | List all active issue categories |
+| `GET` | `/api/settings/public` | No | Any | Get public platform configuration settings |
+| `GET` | `/api/stats/public` | No | Any | Get public civic impact report counts |
 | `POST` | `/api/auth/register` | No | Any | Register a new Citizen account |
 | `POST` | `/api/auth/login` | No | Any | Sign in with email and password |
 | `GET` | `/api/auth/me` | Yes | Any | Get authenticated user profile & report counts |
-| `PATCH`| `/api/auth/profile` | Yes | Any | Update user name, phone, or avatar |
-| `POST` | `/api/reports` | Yes | Citizen | Submit a civic report (with image upload) |
+| `PATCH`| `/api/auth/profile` | Yes | Any | Update name, phone, department, ward, or avatar URL |
+| `POST` | `/api/auth/avatar` | Yes | Any | Upload profile avatar image (JPEG/PNG/WEBP, max 5MB) |
+| `PATCH`| `/api/auth/preferences` | Yes | Any | Update notification, UI, and accessibility preferences |
+| `PATCH`| `/api/auth/password` | Yes | Any | Change password with current-password verification |
+| `GET` | `/api/auth/activity` | Yes | Any | Retrieve recent security & account activity log |
+| `DELETE`| `/api/auth/account` | Yes | Citizen, Authority | Deactivate own account after password check |
+| `POST` | `/api/reports` | Yes | Any Authenticated | Submit a civic report (with image upload) |
 | `GET` | `/api/reports/code/:code` | No | Any | Public report tracking & status timeline |
-| `GET` | `/api/reports/my` | Yes | Citizen | Get current user's submitted reports |
+| `GET` | `/api/reports/my` | Yes | Any Authenticated | Get current user's submitted reports |
 | `GET` | `/api/reports/:id` | Yes | Any | Get detailed report by numeric ID |
 | `GET` | `/api/reports` | Yes | Authority, Admin | List all reports with search & filters |
 | `PATCH`| `/api/reports/:id/status` | Yes | Authority, Admin | Update report status & add audit history |
 | `POST` | `/api/reports/:id/actions`| Yes | Authority, Admin | Log action taken (CLEANUP, REPAIR, etc.) |
+| `POST` | `/api/reports/:id/upvote` | Yes | Any Authenticated | Toggle community upvote on a report |
+| `POST` | `/api/reports/:id/feedback`| Yes | Any Authenticated | Submit 1–5 star rating & feedback on resolved report |
 | `GET` | `/api/dashboard` | Yes | Citizen | Metrics and recent submissions for citizen |
 | `GET` | `/api/authority/reports` | Yes | Authority, Admin | Department dashboard & assigned reports |
 | `GET` | `/api/admin/stats` | Yes | Admin | Platform analytics & category breakdowns |
 | `GET` | `/api/admin/users` | Yes | Admin | User registry & role management |
 | `POST` | `/api/admin/authority` | Yes | Admin | Create/provision an Authority account |
+| `PATCH`| `/api/admin/users/:id` | Yes | Admin | Update user role, department, ward, or active status |
 | `PATCH`| `/api/admin/users/:id/toggle-status` | Yes | Admin | Activate or deactivate user account |
+| `GET` | `/api/admin/settings` | Yes | Admin | Read all platform system settings |
+| `PUT` | `/api/admin/settings` | Yes | Admin | Update platform system settings & broadcast live |
+| `GET` | `/api/admin/categories` | Yes | Admin | List all categories (active & disabled) with counts |
+| `POST` | `/api/admin/categories` | Yes | Admin | Create a new issue category |
+| `PATCH`| `/api/admin/categories/:id` | Yes | Admin | Update category metadata or active flag |
+| `PATCH`| `/api/admin/reports/:id/assign` | Yes | Admin | Reassign a report to a specific authority officer |
 | `GET` | `/api/notifications` | Yes | Any | Fetch user notifications |
 | `PATCH`| `/api/notifications/:id/read` | Yes | Any | Mark single notification as read |
 | `PATCH`| `/api/notifications/read-all` | Yes | Any | Mark all user notifications as read |
@@ -267,3 +283,5 @@ The Socket.IO server runs on the same port as the HTTP server (`http://localhost
 - `notification:new`: Triggered when an event generates a notification for the citizen.
 - `report:status_changed`: Broadcasts status update for a report code.
 - `report:new`: Broadcasts to authorities that a new report has been submitted.
+- `report:upvoted`: Broadcasts updated upvote counts.
+- `settings:updated`: Broadcasts live admin system setting changes to connected clients.

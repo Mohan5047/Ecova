@@ -13,7 +13,7 @@ ECOVA/
 │   │   ├── components/           # Navbar, Footer, StatusBadge, Timeline, Modals, EmptyState
 │   │   ├── pages/                # Home, ReportIssue, Tracking, MyReports, Dashboards, Auth
 │   │   ├── services/             # api.ts (REST client facade), socket.ts (Socket.IO client)
-│   │   ├── context/              # AuthContext.tsx (JWT session management)
+│   │   ├── context/              # AuthContext.tsx (JWT session), SettingsContext.tsx (live config)
 │   │   ├── types/                # Frontend TypeScript models
 │   │   └── App.css               # Clean Green civic theme & responsive styles
 │   ├── .env                      # VITE_API_URL, VITE_SOCKET_URL
@@ -31,7 +31,8 @@ ECOVA/
 │   │   └── server.ts             # HTTP & Socket.IO server entry point
 │   ├── database/
 │   │   ├── schema.sql            # PostgreSQL DDL (tables, sequences, indexes)
-│   │   └── seed.sql              # Pre-seeded categories, accounts, sample reports
+│   │   ├── seed.sql              # Pre-seeded categories, accounts, sample reports, settings
+│   │   └── migrate_settings.sql  # Idempotent migration for user & system settings
 │   ├── uploads/reports/          # Physical directory for uploaded evidence photos
 │   ├── package.json
 │   ├── tsconfig.json
@@ -74,8 +75,9 @@ ECOVA/
 3. **ADMIN**
    - Access comprehensive governance dashboard with PostgreSQL database aggregates.
    - View system-wide metrics (users, reports, severity breakdown, category distribution).
-   - Manage user accounts (toggle active/inactive status).
-   - Provision verified authority personnel.
+   - Manage user accounts (edit roles/departments, toggle active/inactive status).
+   - Provision verified authority personnel & assign reports to officers.
+   - Manage issue categories and platform-wide system settings (upload caps, photo requirement, SLA hours, maintenance mode, helpline contacts).
 
 ---
 
