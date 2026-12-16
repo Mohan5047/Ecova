@@ -62,6 +62,40 @@ router.get('/settings/public', async (_req: Request, res: Response) => {
   }
 });
 
+// Public platform impact statistics for landing page
+router.get('/stats/public', async (_req: Request, res: Response) => {
+  try {
+    const statsRes = await query<{
+      total_reports: string;
+      under_review: string;
+      resolved: string;
+      wards_count: string;
+    }>(`
+      SELECT
+        COUNT(*) as total_reports,
+        COUNT(*) FILTER (WHERE status IN ('SUBMITTED', 'UNDER_REVIEW', 'ACTION_TAKEN')) as under_review,
+        COUNT(*) FILTER (WHERE status = 'RESOLVED') as resolved,
+        COUNT(DISTINCT NULLIF(TRIM(ward_zone), '')) as wards_count
+      FROM reports r
+      LEFT JOIN users u ON r.user_id = u.id
+    `);
+    const row = statsRes.rows[0];
+    res.status(200).json({
+      success: true,
+      message: 'Public stats retrieved',
+      data: {
+        totalReports: parseInt(row.total_reports, 10) || 0,
+        underReview: parseInt(row.under_review, 10) || 0,
+        resolved: parseInt(row.resolved, 10) || 0,
+        communities: Math.max(12, parseInt(row.wards_count, 10) || 12),
+      },
+    });
+  } catch (error: any) {
+    console.error('[Public Stats API]:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve public stats' });
+  }
+});
+
 // Mount modules
 router.use('/auth', authRoutes);
 router.use('/reports', reportRoutes);

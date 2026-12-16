@@ -22,9 +22,14 @@ export interface UserPreferences {
   emailAlerts: boolean;
   pushAlerts: boolean;
   statusAlerts: boolean;
+  smsAlerts?: boolean;
   publicProfile: boolean;
   defaultMapView: 'grid' | 'map';
   compactCards: boolean;
+  highContrast?: boolean;
+  reducedMotion?: boolean;
+  onDuty?: boolean;
+  language?: string;
 }
 
 export interface User {

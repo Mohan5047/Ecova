@@ -300,9 +300,14 @@ export const authController = {
         emailAlerts: true,
         pushAlerts: true,
         statusAlerts: true,
+        smsAlerts: false,
         publicProfile: false,
         defaultMapView: 'grid',
         compactCards: false,
+        highContrast: false,
+        reducedMotion: false,
+        onDuty: true,
+        language: 'en',
       };
 
       const incoming = req.body || {};
@@ -310,11 +315,16 @@ export const authController = {
         emailAlerts: typeof incoming.emailAlerts === 'boolean' ? incoming.emailAlerts : currentPrefs.emailAlerts,
         pushAlerts: typeof incoming.pushAlerts === 'boolean' ? incoming.pushAlerts : currentPrefs.pushAlerts,
         statusAlerts: typeof incoming.statusAlerts === 'boolean' ? incoming.statusAlerts : currentPrefs.statusAlerts,
+        smsAlerts: typeof incoming.smsAlerts === 'boolean' ? incoming.smsAlerts : !!currentPrefs.smsAlerts,
         publicProfile: typeof incoming.publicProfile === 'boolean' ? incoming.publicProfile : currentPrefs.publicProfile,
         defaultMapView: incoming.defaultMapView === 'map' || incoming.defaultMapView === 'grid'
           ? incoming.defaultMapView
           : currentPrefs.defaultMapView,
         compactCards: typeof incoming.compactCards === 'boolean' ? incoming.compactCards : currentPrefs.compactCards,
+        highContrast: typeof incoming.highContrast === 'boolean' ? incoming.highContrast : !!currentPrefs.highContrast,
+        reducedMotion: typeof incoming.reducedMotion === 'boolean' ? incoming.reducedMotion : !!currentPrefs.reducedMotion,
+        onDuty: typeof incoming.onDuty === 'boolean' ? incoming.onDuty : (currentPrefs.onDuty ?? true),
+        language: typeof incoming.language === 'string' && incoming.language.trim() ? incoming.language.trim() : (currentPrefs.language || 'en'),
       };
 
       const result = await query<SafeUser>(
@@ -402,6 +412,140 @@ export const authController = {
     } catch (error: any) {
       console.error('[AuthController.changePassword]:', error);
       res.status(500).json({ success: false, message: 'Failed to update password' });
+    }
+  },
+
+  /**
+   * Upload profile avatar image
+   */
+  async uploadAvatar(req: AuthRequest, res: Response): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ success: false, message: 'Unauthorized' });
+        return;
+      }
+
+      if (!req.file) {
+        res.status(400).json({ success: false, message: 'Avatar image file is required' });
+        return;
+      }
+
+      const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+      const result = await query<SafeUser>(
+        `UPDATE users
+         SET profile_image = $1, updated_at = NOW()
+         WHERE id = $2
+         RETURNING id, full_name, email, phone, role, department, ward_zone, profile_image, preferences, is_active, created_at, updated_at`,
+        [avatarUrl, req.user.id]
+      );
+
+      await query(
+        `INSERT INTO activity_logs (user_id, action, entity_type, entity_id)
+         VALUES ($1, 'AVATAR_UPDATED', 'USER', $2)`,
+        [req.user.id, req.user.id]
+      );
+
+      res.status(200).json({
+        success: true,
+        message: 'Profile avatar uploaded successfully',
+        data: result.rows[0],
+      });
+    } catch (error: any) {
+      console.error('[AuthController.uploadAvatar]:', error);
+      res.status(500).json({ success: false, message: 'Failed to upload profile avatar' });
+    }
+  },
+
+  /**
+   * Get authenticated user's security & account activity log
+   */
+  async getActivity(req: AuthRequest, res: Response): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ success: false, message: 'Unauthorized' });
+        return;
+      }
+
+      const logsRes = await query(
+        `SELECT id, action, entity_type, entity_id, metadata, created_at
+         FROM activity_logs
+         WHERE user_id = $1
+         ORDER BY created_at DESC
+         LIMIT 20`,
+        [req.user.id]
+      );
+
+      res.status(200).json({
+        success: true,
+        message: 'Account activity retrieved',
+        data: logsRes.rows,
+      });
+    } catch (error: any) {
+      console.error('[AuthController.getActivity]:', error);
+      res.status(500).json({ success: false, message: 'Failed to retrieve account activity' });
+    }
+  },
+
+  /**
+   * Soft-deactivate authenticated user's own account after password confirmation
+   */
+  async deactivateAccount(req: AuthRequest, res: Response): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ success: false, message: 'Unauthorized' });
+        return;
+      }
+
+      if (req.user.role === 'ADMIN') {
+        res.status(400).json({
+          success: false,
+          message: 'Administrator accounts cannot self-deactivate. Transfer admin privileges first.',
+        });
+        return;
+      }
+
+      const { password } = req.body || {};
+      if (!password) {
+        res.status(400).json({
+          success: false,
+          message: 'Please enter your password to confirm account deactivation.',
+        });
+        return;
+      }
+
+      const userRes = await query<{ password_hash: string }>(
+        'SELECT password_hash FROM users WHERE id = $1',
+        [req.user.id]
+      );
+
+      if (userRes.rows.length === 0) {
+        res.status(404).json({ success: false, message: 'User not found' });
+        return;
+      }
+
+      const isMatch = await bcrypt.compare(password, userRes.rows[0].password_hash);
+      if (!isMatch) {
+        res.status(401).json({ success: false, message: 'Incorrect password' });
+        return;
+      }
+
+      await query('UPDATE users SET is_active = false, updated_at = NOW() WHERE id = $1', [
+        req.user.id,
+      ]);
+
+      await query(
+        `INSERT INTO activity_logs (user_id, action, entity_type, entity_id)
+         VALUES ($1, 'ACCOUNT_DEACTIVATED', 'USER', $2)`,
+        [req.user.id, req.user.id]
+      );
+
+      res.status(200).json({
+        success: true,
+        message: 'Your account has been deactivated.',
+      });
+    } catch (error: any) {
+      console.error('[AuthController.deactivateAccount]:', error);
+      res.status(500).json({ success: false, message: 'Failed to deactivate account' });
     }
   },
 };

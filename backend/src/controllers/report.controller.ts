@@ -15,9 +15,9 @@ export const reportController = {
         return;
       }
 
-      // Check platform system settings (maintenance_mode & auto_assign_authorities)
+      // Check platform system settings (maintenance_mode, auto_assign_authorities, require_photo_evidence, max_upload_mb)
       const sysSettingsRes = await query<{ key: string; value: any }>(
-        `SELECT key, value FROM system_settings WHERE key IN ('maintenance_mode', 'auto_assign_authorities')`
+        `SELECT key, value FROM system_settings WHERE key IN ('maintenance_mode', 'auto_assign_authorities', 'require_photo_evidence', 'max_upload_mb')`
       ).catch(() => ({ rows: [] as { key: string; value: any }[] }));
       const sysMap: Record<string, any> = {};
       for (const row of sysSettingsRes.rows) {
@@ -28,6 +28,23 @@ export const reportController = {
         res.status(503).json({
           success: false,
           message: 'ECOVA is currently in maintenance mode. New report submissions are temporarily paused.',
+        });
+        return;
+      }
+
+      if (sysMap.require_photo_evidence === true && !req.file && !req.body.photoUrl) {
+        res.status(400).json({
+          success: false,
+          message: 'Photo evidence is currently required by platform policy.',
+        });
+        return;
+      }
+
+      const maxMb = typeof sysMap.max_upload_mb === 'number' && sysMap.max_upload_mb > 0 ? sysMap.max_upload_mb : 10;
+      if (req.file && req.file.size > maxMb * 1024 * 1024) {
+        res.status(400).json({
+          success: false,
+          message: `Uploaded photo exceeds the configured ${maxMb}MB limit.`,
         });
         return;
       }
