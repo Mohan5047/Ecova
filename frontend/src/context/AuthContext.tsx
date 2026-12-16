@@ -19,6 +19,8 @@ interface AuthContextType {
   }) => Promise<void>;
   updatePreferences: (prefs: Partial<UserPreferences>) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  uploadAvatar: (file: File) => Promise<void>;
+  deactivateAccount: (password: string) => Promise<void>;
   switchDemoRole: (role: UserRole) => Promise<void>;
 }
 
@@ -124,6 +126,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await api.changePassword(currentPassword, newPassword);
   };
 
+  const uploadAvatar = async (file: File) => {
+    if (!user) return;
+    const updated = await api.uploadAvatar(file);
+    setUser((prev) => ({
+      ...updated,
+      reportsSubmitted: prev?.reportsSubmitted,
+      reportsResolved: prev?.reportsResolved,
+    }));
+  };
+
+  const deactivateAccount = async (password: string) => {
+    await api.deactivateAccount(password);
+    setUser(null);
+  };
+
   const switchDemoRole = async (role: UserRole) => {
     const demoCredentials: Record<UserRole, { email: string; pass: string }> = {
       citizen: { email: 'citizen@ecova.org', pass: 'Citizen@123' },
@@ -151,6 +168,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateProfile,
         updatePreferences,
         changePassword,
+        uploadAvatar,
+        deactivateAccount,
         switchDemoRole,
       }}
     >
